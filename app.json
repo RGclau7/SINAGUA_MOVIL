@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "SINAGUA",
+    "slug": "sinagua-movil",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0B6AA2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SINAGUA usa tus fotos para adjuntar evidencia a un reporte.",
+          "cameraPermission": "SINAGUA usa la cámara para tomar fotos de evidencia en un reporte."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SINAGUA usa tu ubicación para indicar dónde está el problema que reportas."
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "scheme": "sinagua"
+  }
+}
