@@ -17,6 +17,7 @@ export class ErrorApi extends Error {
     message: string,
     public status: number,
     public code?: string,
+    public detalles?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -57,7 +58,7 @@ async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
       const primero = Object.values(detalles)[0];
       if (Array.isArray(primero) && typeof primero[0] === 'string') mensaje = primero[0];
     }
-    throw new ErrorApi(mensaje, respuesta.status, error?.code);
+    throw new ErrorApi(mensaje, respuesta.status, error?.code, detalles && typeof detalles === 'object' ? detalles : undefined);
   }
   return (opciones.completo ? json : json?.data) as T;
 }
@@ -176,11 +177,28 @@ export function pinValido(pin: string): boolean {
   return new RegExp(`^\\d{${CONFIG.LONGITUD_PIN}}$`).test(pin);
 }
 
-// Un solo PIN para todos: el servidor sabe si es una familia, un cobrador o un administrador.
-export async function entrar(pin: string): Promise<Sesion> {
+export function correoValido(correo: string): boolean {
+  return /^\S+@\S+\.\S+$/.test(correo.trim());
+}
+
+// Entrada con correo y PIN: el servidor sabe si es una familia, un cobrador o un administrador.
+// Tras 5 PIN incorrectos seguidos con el mismo correo, el servidor bloquea la entrada un rato
+// (responde 423 con retry_after_seconds); ver segundosDeBloqueo.
+export async function entrar(correo: string, pin: string): Promise<Sesion> {
+  if (!correoValido(correo)) throw new ErrorApi('Escribe tu correo completo.', 422);
   if (!pinValido(pin)) throw new ErrorApi(`El PIN tiene ${CONFIG.LONGITUD_PIN} números.`, 422);
-  const datos = await pedir<QuienS & { token: string }>('/app/entrar', { metodo: 'POST', cuerpo: { pin } });
+  const datos = await pedir<QuienS & { token: string }>('/app/entrar', {
+    metodo: 'POST',
+    cuerpo: { email: correo.trim().toLowerCase(), pin },
+  });
   return aSesion(datos.token, datos);
+}
+
+// Si el error es del bloqueo por intentos, cuántos segundos faltan para poder intentar (si no, null).
+export function segundosDeBloqueo(e: unknown): number | null {
+  if (!(e instanceof ErrorApi) || e.code !== 'app_login_locked') return null;
+  const s = Number(e.detalles?.retry_after_seconds);
+  return Number.isFinite(s) && s > 0 ? s : 15 * 60;
 }
 
 // El cobrador o administrador pide su PIN de la app a su correo.
