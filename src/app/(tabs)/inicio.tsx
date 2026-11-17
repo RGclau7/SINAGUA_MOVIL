@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Boton } from '../../componentes/Boton';
 import { Cargando } from '../../componentes/Cargando';
@@ -10,7 +10,7 @@ import { Insignia } from '../../componentes/Insignia';
 import { Tarjeta } from '../../componentes/Tarjeta';
 import { Titulo } from '../../componentes/Titulo';
 import { dinero, fechaCorta } from '../../formato';
-import { obtenerCuenta } from '../../servicios/api';
+import { obtenerCuenta, urlAviso } from '../../servicios/api';
 import { useFamilia } from '../../sesion';
 import { colores, espacio, estiloEstado } from '../../tema';
 
@@ -61,6 +61,14 @@ export default function PantallaInicio() {
         <Text style={estilos.hola}>Hola, {familia.titular.split(' ')[0]}</Text>
         <Text style={estilos.lugar}>{familia.direccion || familia.comunidad}</Text>
       </View>
+      <Pressable
+        onPress={() => Linking.openURL(urlAviso(ctx.sesion.comunidadId))}
+        hitSlop={12}
+        accessibilityLabel="Aviso de privacidad"
+        style={{ marginRight: espacio.md }}
+      >
+        <Ionicons name="shield-checkmark-outline" size={23} color={colores.textoSuave} />
+      </Pressable>
       <Pressable onPress={confirmarSalida} hitSlop={12} accessibilityLabel="Salir">
         <Ionicons name="log-out-outline" size={24} color={colores.textoSuave} />
       </Pressable>

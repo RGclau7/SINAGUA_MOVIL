@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FilaReporte } from '../../componentes/FilaReporte';
 import { textoTipo } from '../../reportes';
-import { obtenerBandeja } from '../../servicios/api';
+import { obtenerBandeja, urlAviso } from '../../servicios/api';
 import { usePersonal } from '../../sesion';
 import { colores, espacio, radio } from '../../tema';
 
@@ -85,6 +85,14 @@ export default function PantallaBandeja() {
                   {usuario.nombre} · {usuario.rol === 'administrador' ? 'Administrador' : 'Cobrador'}
                 </Text>
               </View>
+              <Pressable
+                onPress={() => Linking.openURL(urlAviso(ctx.sesion.comunidadId))}
+                hitSlop={12}
+                accessibilityLabel="Aviso de privacidad"
+                style={{ marginRight: espacio.md }}
+              >
+                <Ionicons name="shield-checkmark-outline" size={23} color={colores.textoSuave} />
+              </Pressable>
               <Pressable onPress={confirmarSalida} hitSlop={12} accessibilityLabel="Salir">
                 <Ionicons name="log-out-outline" size={24} color={colores.textoSuave} />
               </Pressable>
