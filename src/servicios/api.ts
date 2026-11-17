@@ -7,7 +7,13 @@ import type { Cuenta, EstadoReporte, Familia, Finanzas, Mensaje, Recibo, Reporte
 export type TiempoReal = { activo: boolean; key: string; path: string };
 
 // Quien entró: una familia o alguien del comité (administrador o cobrador).
-export type Sesion = { token: string; tiempoReal: TiempoReal } & (
+export type Sesion = {
+  token: string;
+  tiempoReal: TiempoReal;
+  // Falta aceptar el aviso de privacidad (primera vez, o si el texto cambió).
+  avisoPendiente: boolean;
+  comunidadId: string;
+} & (
   | { tipo: 'familia'; familia: Familia }
   | { tipo: 'personal'; usuario: Usuario }
 );
@@ -76,7 +82,10 @@ type FamiliaS = {
   community: { id: string; name: string };
 };
 type UsuarioS = { id: string; name: string; email: string; rol: Usuario['rol']; community: { id: string; name: string } };
-type QuienS = ({ tipo: 'familia'; familia: FamiliaS } | { tipo: 'personal'; usuario: UsuarioS }) & { tiempo_real?: TiempoReal };
+type QuienS = ({ tipo: 'familia'; familia: FamiliaS } | { tipo: 'personal'; usuario: UsuarioS }) & {
+  tiempo_real?: TiempoReal;
+  legal_pendiente?: string[];
+};
 type ConceptoS = { concepto: string; amount_cents: number };
 type ReciboS = { id: string; folio: string; total_cents: number; paid_at: string | null; cobrador: string | null; conceptos: ConceptoS[] };
 type ReporteS = {
@@ -125,9 +134,10 @@ const aUsuario = (u: UsuarioS): Usuario => ({
 
 const aSesion = (token: string, q: QuienS): Sesion => {
   const tiempoReal = q.tiempo_real ?? { activo: false, key: '', path: '/ws' };
+  const avisoPendiente = (q.legal_pendiente ?? []).includes('aviso_privacidad');
   return q.tipo === 'familia'
-    ? { token, tiempoReal, tipo: 'familia', familia: aFamilia(q.familia) }
-    : { token, tiempoReal, tipo: 'personal', usuario: aUsuario(q.usuario) };
+    ? { token, tiempoReal, avisoPendiente, comunidadId: q.familia.community.id, tipo: 'familia', familia: aFamilia(q.familia) }
+    : { token, tiempoReal, avisoPendiente, comunidadId: q.usuario.community.id, tipo: 'personal', usuario: aUsuario(q.usuario) };
 };
 
 const aConcepto = (c: ConceptoS) => ({ concepto: c.concepto, monto: pesos(c.amount_cents) });
@@ -215,6 +225,24 @@ export async function retomarSesion(token: string): Promise<Sesion | null> {
     if (e instanceof ErrorApi && (e.status === 401 || e.status === 403)) return null;
     throw e;
   }
+}
+
+// ---------- Aviso de privacidad ----------
+
+// Las páginas de los avisos viven en el mismo servidor que la API (sin /api/v1).
+const RAIZ_SERVIDOR = CONFIG.API_URL.replace(/\/api\/v1\/?$/, '');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Aviso de la comunidad (responsable: su comité) o, sin comunidad, el de SINAGUA.
+export function urlAviso(comunidadId?: string): string {
+  return comunidadId && UUID.test(comunidadId)
+    ? `${RAIZ_SERVIDOR}/privacidad/comunidad/${comunidadId}`
+    : `${RAIZ_SERVIDOR}/privacidad`;
+}
+
+export async function aceptarAviso(token: string): Promise<void> {
+  await pedir('/app/legal/aceptar', { metodo: 'POST', token, cuerpo: { aviso_privacidad: true } });
 }
 
 export async function salir(token: string): Promise<void> {

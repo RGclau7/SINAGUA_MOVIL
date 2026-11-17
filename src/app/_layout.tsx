@@ -1,12 +1,25 @@
-import { Stack } from 'expo-router';
+import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ProveedorSesion } from '../sesion';
+import { useEffect } from 'react';
+import { ProveedorSesion, useSesion } from '../sesion';
 import { colores } from '../tema';
+
+// Mientras falte aceptar el aviso de privacidad, ninguna pantalla con datos se puede abrir.
+function GuardiaAviso() {
+  const { sesion } = useSesion();
+  const segmentos = useSegments();
+  const enAviso = segmentos[0] === 'aviso';
+  useEffect(() => {
+    if (sesion?.avisoPendiente && !enAviso) router.replace('/aviso');
+  }, [sesion?.avisoPendiente, enAviso]);
+  return null;
+}
 
 export default function Layout() {
   return (
     <ProveedorSesion>
       <StatusBar style="dark" />
+      <GuardiaAviso />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colores.fondo },
@@ -23,6 +36,7 @@ export default function Layout() {
         <Stack.Screen name="recibos" options={{ title: 'Recibos' }} />
         <Stack.Screen name="nuevo-reporte" options={{ title: 'Nuevo reporte', presentation: 'modal' }} />
         <Stack.Screen name="pedir-pin" options={{ title: '' }} />
+        <Stack.Screen name="aviso" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="personal/index" options={{ headerShown: false }} />
         <Stack.Screen name="reporte/[id]" options={{ title: 'Reporte' }} />
       </Stack>

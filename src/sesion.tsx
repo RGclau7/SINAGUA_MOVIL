@@ -10,6 +10,8 @@ type ContextoSesion = {
   sesion: Sesion | null;
   iniciar: (s: Sesion) => Promise<void>;
   salir: () => Promise<void>;
+  // Tras aceptar el aviso de privacidad.
+  avisoAceptado: () => void;
   // Estado de cuenta de la familia (lo usan Inicio y la ficha de pago).
   cuenta: Cuenta | null;
   setCuenta: (c: Cuenta | null) => void;
@@ -59,13 +61,17 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     if (token) await salirServidor(token);
   }
 
+  function avisoAceptado() {
+    setSesion((s) => (s ? { ...s, avisoPendiente: false } : s));
+  }
+
   // Agrega un reporte nuevo o reemplaza el que cambió.
   function ponerReporte(r: Reporte) {
     setReportes((prev) => (prev.some((x) => x.id === r.id) ? prev.map((x) => (x.id === r.id ? r : x)) : [r, ...prev]));
   }
 
   return (
-    <Contexto.Provider value={{ cargando, sesion, iniciar, salir, cuenta, setCuenta, reportes, setReportes, ponerReporte }}>
+    <Contexto.Provider value={{ cargando, sesion, iniciar, salir, avisoAceptado, cuenta, setCuenta, reportes, setReportes, ponerReporte }}>
       {children}
     </Contexto.Provider>
   );

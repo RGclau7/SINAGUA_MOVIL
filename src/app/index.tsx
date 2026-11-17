@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,7 +17,7 @@ import {
 import type { TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG } from '../config';
-import { correoValido, entrar, segundosDeBloqueo } from '../servicios/api';
+import { correoValido, entrar, segundosDeBloqueo, urlAviso } from '../servicios/api';
 import { useSesion } from '../sesion';
 import { colores, espacio, radio } from '../tema';
 
@@ -72,7 +73,7 @@ export default function PantallaEntrar() {
       </View>
     );
   }
-  if (sesion) return <Redirect href={sesion.tipo === 'personal' ? '/personal' : '/inicio'} />;
+  if (sesion) return <Redirect href={sesion.avisoPendiente ? '/aviso' : sesion.tipo === 'personal' ? '/personal' : '/inicio'} />;
 
   const bloqueado = bloqueadoHasta !== null && ahora < bloqueadoHasta;
   const restante = bloqueado ? Math.max(0, Math.ceil((bloqueadoHasta - ahora) / 1000)) : 0;
@@ -90,7 +91,7 @@ export default function PantallaEntrar() {
       const nueva = await entrar(correo, valor);
       await SecureStore.setItemAsync(CLAVE_CORREO, correo.trim().toLowerCase()).catch(() => undefined);
       await iniciar(nueva);
-      router.replace(nueva.tipo === 'personal' ? '/personal' : '/inicio');
+      router.replace(nueva.avisoPendiente ? '/aviso' : nueva.tipo === 'personal' ? '/personal' : '/inicio');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo entrar.');
       setPin('');
@@ -204,6 +205,9 @@ export default function PantallaEntrar() {
       <Pressable onPress={() => router.push('/pedir-pin')} hitSlop={10} style={estilos.personal}>
         <Text style={estilos.personalTexto}>¿No encuentras tu PIN?</Text>
       </Pressable>
+      <Pressable onPress={() => Linking.openURL(urlAviso())} hitSlop={10} style={estilos.aviso} accessibilityRole="link">
+        <Text style={estilos.avisoTexto}>Aviso de privacidad</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -267,4 +271,6 @@ const estilos = StyleSheet.create({
   bloqueoReloj: { color: colores.rojo, fontSize: 14, fontWeight: '600', marginTop: espacio.xs, fontVariant: ['tabular-nums'] },
   personal: { alignSelf: 'center', padding: espacio.md },
   personalTexto: { color: colores.primario, fontSize: 15, fontWeight: '500' },
+  aviso: { alignSelf: 'center', paddingBottom: espacio.md },
+  avisoTexto: { color: colores.textoSuave, fontSize: 13, textDecorationLine: 'underline' },
 });
