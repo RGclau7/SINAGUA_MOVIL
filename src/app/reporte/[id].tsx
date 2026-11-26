@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Insignia } from '../../componentes/Insignia';
 import { fechaHora } from '../../formato';
 import { ESTADOS_REPORTE, textoTipo } from '../../reportes';
-import { enviarMensaje, obtenerMensajes, responderReporte, urlFoto } from '../../servicios/api';
+import { enviarMensaje, ErrorApi, obtenerMensajes, responderReporte, urlFoto } from '../../servicios/api';
 import { escucharReporte } from '../../servicios/tiempoReal';
 import { useSesion } from '../../sesion';
 import { colores, espacio, radio } from '../../tema';
@@ -30,7 +30,7 @@ const ESTADOS: EstadoReporte[] = ['recibido', 'en_revision', 'resuelto'];
 // Conversación en vivo de un reporte entre la familia y el comité (tipo WhatsApp).
 export default function PantallaConversacion() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { sesion, reportes, ponerReporte } = useSesion();
+  const { sesion, reportes, ponerReporte, cambiarReporte, salir } = useSesion();
   const reporte = reportes.find((r) => r.id === id);
 
   const [mensajes, setMensajes] = useState<Mensaje[] | null>(null);
@@ -50,27 +50,38 @@ export default function PantallaConversacion() {
     });
   }, []);
 
+  // La sesión venció: se avisa una vez y se vuelve a la pantalla de entrada.
+  const avisado = useRef(false);
+  const sesionVencida = useCallback(() => {
+    if (avisado.current) return;
+    avisado.current = true;
+    Alert.alert('Vuelve a entrar', 'Tu sesión terminó. Entra otra vez con tu correo y tu PIN.');
+    salir();
+  }, [salir]);
+
   const cargar = useCallback(async () => {
     if (!sesion || !id) return;
     try {
       agregar(await obtenerMensajes(sesion, id));
       setError(null);
     } catch (e) {
+      if (e instanceof ErrorApi && e.status === 401) return sesionVencida();
       setError(e instanceof Error ? e.message : 'No se pudo cargar la conversación.');
       setMensajes((prev) => prev ?? []);
     }
-  }, [sesion, id, agregar]);
+  }, [sesion, id, agregar, sesionVencida]);
 
   // Mensajes en vivo; si no hay conexión en vivo, se revisa cada 10 segundos.
   useEffect(() => {
     if (!sesion || !id) return;
     cargar();
     const dejar = escucharReporte(sesion, id, {
-      mensaje: (m) => agregar([m]),
-      estado: ({ estado, respondidoPor }) => {
-        const actual = reportes.find((r) => r.id === id);
-        if (actual) ponerReporte({ ...actual, estado, respondidoPor });
+      mensaje: (m) => {
+        agregar([m]);
+        cambiarReporte(id, { ultimoMensaje: { autor: m.autor, texto: m.texto, fecha: m.fecha } });
       },
+      estado: ({ estado, respondidoPor }) => cambiarReporte(id, { estado, respondidoPor }),
+      sesionVencida,
       conexion: (conectado) => {
         setEnVivo(conectado);
         if (conectado) cargar();
@@ -102,9 +113,12 @@ export default function PantallaConversacion() {
       const m = await enviarMensaje(sesion, reporte.id, limpio);
       agregar([m]);
       setTexto('');
-      const cambios = { ultimoMensaje: { autor: m.autor, texto: m.texto, fecha: m.fecha } };
-      ponerReporte({ ...reporte, ...cambios, ...(esPersonal && reporte.estado === 'recibido' ? { estado: 'en_revision' as const } : {}) });
+      cambiarReporte(reporte.id, {
+        ultimoMensaje: { autor: m.autor, texto: m.texto, fecha: m.fecha },
+        ...(esPersonal && reporte.estado === 'recibido' ? { estado: 'en_revision' as const } : {}),
+      });
     } catch (err) {
+      if (err instanceof ErrorApi && err.status === 401) return sesionVencida();
       Alert.alert('No se envió', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
     } finally {
       setEnviando(false);

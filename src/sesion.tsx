@@ -19,6 +19,8 @@ type ContextoSesion = {
   reportes: Reporte[];
   setReportes: (r: Reporte[]) => void;
   ponerReporte: (r: Reporte) => void;
+  // Cambia solo algunos datos de un reporte, sobre la versión más reciente (no sobre una copia vieja).
+  cambiarReporte: (id: string, cambios: Partial<Reporte>) => void;
 };
 
 const Contexto = createContext<ContextoSesion | null>(null);
@@ -70,8 +72,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     setReportes((prev) => (prev.some((x) => x.id === r.id) ? prev.map((x) => (x.id === r.id ? r : x)) : [r, ...prev]));
   }
 
+  function cambiarReporte(id: string, cambios: Partial<Reporte>) {
+    setReportes((prev) => prev.map((x) => (x.id === id ? { ...x, ...cambios } : x)));
+  }
+
   return (
-    <Contexto.Provider value={{ cargando, sesion, iniciar, salir, avisoAceptado, cuenta, setCuenta, reportes, setReportes, ponerReporte }}>
+    <Contexto.Provider value={{ cargando, sesion, iniciar, salir, avisoAceptado, cuenta, setCuenta, reportes, setReportes, ponerReporte, cambiarReporte }}>
       {children}
     </Contexto.Provider>
   );

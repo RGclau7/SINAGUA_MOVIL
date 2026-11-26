@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { aMensaje, autorizarCanal, type Sesion } from './api';
+import { aMensaje, autorizarCanal, ErrorApi, type Sesion } from './api';
 import type { EstadoReporte, Mensaje } from '../tipos';
 
 // Chat en vivo: WebSocket con el protocolo de Pusher hacia el servidor de SINAGUA (/ws/).
@@ -10,6 +10,8 @@ type Avisos = {
   mensaje: (m: Mensaje) => void;
   estado?: (e: { estado: EstadoReporte; respondidoPor: string | null }) => void;
   conexion?: (conectado: boolean) => void;
+  // El servidor ya no reconoce la sesión (venció o se cerró): hay que volver a entrar.
+  sesionVencida?: () => void;
 };
 
 function urlSocket(sesion: Sesion): string {
@@ -38,13 +40,25 @@ export function escucharReporte(sesion: Sesion, reporteId: string, avisos: Aviso
       } catch {
         return;
       }
-      const datos = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data;
+      let datos: any;
+      try {
+        datos = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data;
+      } catch {
+        return;
+      }
 
       if (msg.event === 'pusher:connection_established') {
         try {
           const auth = await autorizarCanal(sesion.token, datos.socket_id, canal);
           socket?.send(JSON.stringify({ event: 'pusher:subscribe', data: { channel: canal, auth } }));
-        } catch {
+        } catch (e) {
+          if (e instanceof ErrorApi && e.status === 401) {
+            // Con la sesión vencida no sirve reintentar cada 30 segundos: se avisa una vez.
+            cerrado = true;
+            socket?.close();
+            avisos.sesionVencida?.();
+            return;
+          }
           socket?.close();
         }
       } else if (msg.event === 'pusher_internal:subscription_succeeded') {

@@ -5,7 +5,7 @@ import type { Cuenta, Familia, Recibo } from '../tipos';
 
 const estiloBase = `
   body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #0F172A; padding: 32px; }
-  .marca { color: #0B6AA2; font-size: 26px; font-weight: 700; margin: 0; }
+  .marca { color: #0B6FA4; font-size: 26px; font-weight: 700; margin: 0; }
   .sub { color: #64748B; margin: 4px 0 24px; }
   h2 { font-size: 18px; margin: 0 0 12px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }

@@ -1,14 +1,15 @@
 // Colores y medidas de SINAGUA: pocos colores, mucho espacio.
+// Mismos tonos que el escritorio y la página web (azul #0B6FA4, verde #1E7A45, rojo #B3261E).
 import type { EstadoCuenta } from './tipos';
 
 export const colores = {
-  primario: '#0B6AA2',
+  primario: '#0B6FA4',
   primarioSuave: '#EEF5FA',
-  verde: '#1E7B3C',
+  verde: '#1E7A45',
   verdeSuave: '#EAF5EE',
   amarillo: '#8A5A00',
   amarilloSuave: '#FDF5E1',
-  rojo: '#B42318',
+  rojo: '#B3261E',
   rojoSuave: '#FDEEEC',
   fondo: '#FFFFFF',
   superficie: '#F6F7F9',
