@@ -7,7 +7,7 @@ import Constants from 'expo-constants';
 // en la misma red Wi-Fi sin escribir la IP a mano.
 // Si el servidor está en internet (o usas un túnel), escribe aquí su dirección, por ejemplo:
 //   'https://sinagua.midominio.mx/api/v1'
-const API_URL_MANUAL = '';
+const API_URL_MANUAL = 'https://sinagua.onrender.com/api/v1'; // servidor en la nube; déjalo en '' para usar el de tu computadora
 
 // Puerto del servidor (docker compose del backend: APP_PORT, 8081 por defecto).
 const PUERTO_SERVIDOR = 8081;
