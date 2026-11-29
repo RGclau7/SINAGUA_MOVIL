@@ -75,6 +75,8 @@ export type Reporte = {
   familia?: string;
   domicilio?: string | null;
   ultimoMensaje: { autor: Mensaje['autor']; texto: string; fecha: string } | null;
+  // Mensajes del otro lado que esta persona aún no ha visto (para el personal, 1 si el reporte es nuevo).
+  noLeidos: number;
 };
 
 export type Mensaje = {

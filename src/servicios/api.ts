@@ -165,6 +165,7 @@ type ReporteS = {
   familia?: string;
   domicilio?: string | null;
   ultimo_mensaje?: { autor: Mensaje['autor']; texto: string; created_at: string } | null;
+  no_leidos?: number;
 };
 type MensajeS = {
   id: string;
@@ -230,6 +231,7 @@ const aReporte = (r: ReporteS): Reporte => ({
   familia: r.familia,
   domicilio: r.domicilio,
   ultimoMensaje: r.ultimo_mensaje ? { autor: r.ultimo_mensaje.autor, texto: r.ultimo_mensaje.texto, fecha: r.ultimo_mensaje.created_at } : null,
+  noLeidos: r.no_leidos ?? 0,
 });
 
 export const aMensaje = (m: MensajeS): Mensaje => ({

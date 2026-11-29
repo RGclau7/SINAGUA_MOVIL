@@ -13,7 +13,8 @@ const icono = (activo: Icono, inactivo: Icono) =>
   };
 
 export default function LayoutPestanas() {
-  const { sesion } = useSesion();
+  const { sesion, reportes } = useSesion();
+  const sinLeer = reportes.reduce((n, r) => n + (r.noLeidos ?? 0), 0);
   if (!sesion) return <Redirect href="/" />;
   if (sesion.tipo === 'personal') return <Redirect href="/personal" />;
 
@@ -30,7 +31,15 @@ export default function LayoutPestanas() {
     >
       <Tabs.Screen name="inicio" options={{ title: 'Inicio', tabBarIcon: icono('home', 'home-outline') }} />
       <Tabs.Screen name="finanzas" options={{ title: 'Finanzas', tabBarIcon: icono('pie-chart', 'pie-chart-outline') }} />
-      <Tabs.Screen name="reportes" options={{ title: 'Reportes', tabBarIcon: icono('chatbubble', 'chatbubble-outline') }} />
+      <Tabs.Screen
+        name="reportes"
+        options={{
+          title: 'Reportes',
+          tabBarIcon: icono('chatbubble', 'chatbubble-outline'),
+          tabBarBadge: sinLeer > 0 ? (sinLeer > 99 ? '99+' : sinLeer) : undefined,
+          tabBarBadgeStyle: { backgroundColor: colores.primario, color: colores.blanco },
+        }}
+      />
     </Tabs>
   );
 }

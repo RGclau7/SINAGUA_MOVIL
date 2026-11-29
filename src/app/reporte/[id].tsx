@@ -75,6 +75,8 @@ export default function PantallaConversacion() {
   useEffect(() => {
     if (!sesion || !id) return;
     cargar();
+    // Al abrir la conversación ya no hay nada sin leer.
+    cambiarReporte(id, { noLeidos: 0 });
     const dejar = escucharReporte(sesion, id, {
       mensaje: (m) => {
         agregar([m]);
@@ -87,7 +89,12 @@ export default function PantallaConversacion() {
         if (conectado) cargar();
       },
     });
-    return dejar;
+    return () => {
+      dejar();
+      // Lo que llegó en vivo mientras estaba abierta también queda leído en el servidor.
+      obtenerMensajes(sesion, id).catch(() => undefined);
+      cambiarReporte(id, { noLeidos: 0 });
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sesion?.token, id]);
 

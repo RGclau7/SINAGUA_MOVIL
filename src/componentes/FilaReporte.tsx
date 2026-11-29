@@ -31,14 +31,21 @@ export function FilaReporte({
       </View>
       <View style={{ flex: 1 }}>
         <View style={estilos.arriba}>
-          <Text style={estilos.titulo} numberOfLines={1}>
+          <Text style={[estilos.titulo, reporte.noLeidos > 0 && { fontWeight: '800' }]} numberOfLines={1}>
             {titulo ?? textoTipo(reporte.tipo)}
           </Text>
           <Text style={estilos.hora}>{fechaHora(cuando)}</Text>
         </View>
-        <Text style={estilos.vista} numberOfLines={1}>
-          {vista}
-        </Text>
+        <View style={estilos.medio}>
+          <Text style={[estilos.vista, reporte.noLeidos > 0 && { color: colores.texto, fontWeight: '600' }]} numberOfLines={1}>
+            {vista}
+          </Text>
+          {reporte.noLeidos > 0 ? (
+            <View style={estilos.contador} accessibilityLabel={`${reporte.noLeidos} sin leer`}>
+              <Text style={estilos.contadorTexto}>{reporte.noLeidos > 99 ? '99+' : reporte.noLeidos}</Text>
+            </View>
+          ) : null}
+        </View>
         <View style={{ marginTop: 6 }}>
           <Insignia texto={textoEstado(reporte, paraPersonal)} color={e.color} fondo={e.fondo} />
         </View>
@@ -61,5 +68,16 @@ const estilos = StyleSheet.create({
   arriba: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm },
   titulo: { flex: 1, fontSize: 16, fontWeight: '600', color: colores.texto },
   hora: { fontSize: 12, color: colores.textoSuave },
-  vista: { fontSize: 14, color: colores.textoSuave, marginTop: 2 },
+  medio: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, marginTop: 2 },
+  vista: { flex: 1, fontSize: 14, color: colores.textoSuave },
+  contador: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: 6,
+    backgroundColor: colores.primario,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contadorTexto: { color: colores.blanco, fontSize: 12, fontWeight: '700' },
 });

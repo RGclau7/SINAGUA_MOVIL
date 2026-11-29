@@ -1,6 +1,7 @@
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { VigiaMensajes } from '../componentes/VigiaMensajes';
 import { ProveedorSesion, useSesion } from '../sesion';
 import { colores } from '../tema';
 
@@ -42,6 +43,7 @@ export default function Layout() {
         <Stack.Screen name="personal/index" options={{ headerShown: false }} />
         <Stack.Screen name="reporte/[id]" options={{ title: 'Reporte' }} />
       </Stack>
+      <VigiaMensajes />
     </ProveedorSesion>
   );
 }
