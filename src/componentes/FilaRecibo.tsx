@@ -2,11 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dinero, fechaCorta, resumenConceptos } from '../formato';
+import { router } from 'expo-router';
+import { abrirRecibo } from '../reciboAbierto';
 import { descargarComprobante } from '../servicios/pdf';
 import { colores, espacio } from '../tema';
 import type { Familia, Recibo } from '../tipos';
 
-// Un recibo pagado: qué se pagó, monto y botón para descargar el PDF.
+// Un recibo pagado: qué se pagó y monto. Tocarlo abre el recibo en pantalla; el botón descarga el PDF.
 export function FilaRecibo({ familia, recibo, ultimo }: { familia: Familia; recibo: Recibo; ultimo?: boolean }) {
   const [descargando, setDescargando] = useState(false);
 
@@ -23,15 +25,25 @@ export function FilaRecibo({ familia, recibo, ultimo }: { familia: Familia; reci
 
   return (
     <View style={[estilos.fila, !ultimo && estilos.linea]}>
-      <View style={{ flex: 1 }}>
-        <Text style={estilos.periodo} numberOfLines={1}>
-          {resumenConceptos(recibo.conceptos)}
-        </Text>
-        <Text style={estilos.fecha}>
-          {recibo.fecha ? `Pagado el ${fechaCorta(recibo.fecha)}` : 'Pagado'} · {recibo.folio}
-        </Text>
-      </View>
-      <Text style={estilos.monto}>{dinero(recibo.total, false)}</Text>
+      <Pressable
+        style={({ pressed }) => [estilos.abrir, pressed && { opacity: 0.6 }]}
+        onPress={() => {
+          abrirRecibo(recibo);
+          router.push('/recibo');
+        }}
+        accessibilityRole="button"
+        accessibilityLabel="Ver recibo"
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={estilos.periodo} numberOfLines={1}>
+            {resumenConceptos(recibo.conceptos)}
+          </Text>
+          <Text style={estilos.fecha}>
+            {recibo.fecha ? `Pagado el ${fechaCorta(recibo.fecha)}` : 'Pagado'} · {recibo.folio}
+          </Text>
+        </View>
+        <Text style={estilos.monto}>{dinero(recibo.total, false)}</Text>
+      </Pressable>
       <Pressable onPress={descargar} hitSlop={10} style={estilos.boton} accessibilityLabel="Descargar comprobante">
         {descargando ? (
           <ActivityIndicator size="small" color={colores.primario} />
@@ -49,5 +61,6 @@ const estilos = StyleSheet.create({
   periodo: { fontSize: 16, color: colores.texto, fontWeight: '500' },
   fecha: { fontSize: 13, color: colores.textoSuave, marginTop: 2 },
   monto: { fontSize: 16, color: colores.texto, fontWeight: '600' },
+  abrir: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: espacio.md },
   boton: { width: 28, alignItems: 'center' },
 });
