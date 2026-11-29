@@ -34,8 +34,12 @@ type Opciones = { metodo?: string; token?: string; cuerpo?: unknown; completo?: 
 async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
   const esFormulario = typeof FormData !== 'undefined' && opciones.cuerpo instanceof FormData;
   let respuesta: Response;
+  // Sin límite, una petición colgada dejaba la pantalla cargando para siempre.
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), esFormulario ? 120_000 : 90_000);
   try {
     respuesta = await fetch(`${CONFIG.API_URL}${ruta}`, {
+      signal: control.signal,
       method: opciones.metodo ?? 'GET',
       headers: {
         Accept: 'application/json',
@@ -49,8 +53,18 @@ async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
             ? (opciones.cuerpo as FormData)
             : JSON.stringify(opciones.cuerpo),
     });
-  } catch {
-    throw new ErrorApi('No hay conexión con el servidor. Revisa tu internet.', 0);
+  } catch (e) {
+    const tardo = control.signal.aborted;
+    const envio = (opciones.metodo ?? 'GET') !== 'GET';
+    throw new ErrorApi(
+      (tardo ? 'El servidor tardó demasiado en contestar.' : 'No hay conexión con el servidor. Revisa tu internet.') +
+        (envio ? ' Puede que sí se haya guardado: revisa antes de mandarlo otra vez.' : ''),
+      0,
+      tardo ? 'timeout' : 'sin_conexion',
+      { detalle: e instanceof Error ? e.message : String(e) },
+    );
+  } finally {
+    clearTimeout(reloj);
   }
 
   const json = await respuesta.json().catch(() => null);
@@ -215,6 +229,33 @@ export function segundosDeBloqueo(e: unknown): number | null {
 export async function pedirPinPersonal(correo: string): Promise<string> {
   const datos = await pedir<{ message: string }>('/app/pedir-pin', { metodo: 'POST', cuerpo: { email: correo.trim() } });
   return datos.message;
+}
+
+// ¿El servidor dice que esta cuenta del personal todavía no está activada?
+export const cuentaSinActivar = (e: unknown) => e instanceof ErrorApi && e.code === 'account_not_activated';
+
+export type DatosActivacion = {
+  correo: string;
+  pin: string;
+  contrasena: string;
+  confirmacion: string;
+  foto: { uri: string; tipo: string; nombre: string };
+};
+
+// Primer acceso del cobrador o administrador: con el PIN del correo «activa tu cuenta» pone su
+// contraseña y su foto. Al terminar, el servidor le manda por correo su PIN de la app.
+export async function activarCuenta(datos: DatosActivacion): Promise<void> {
+  const formulario = new FormData();
+  formulario.append('email', datos.correo.trim().toLowerCase());
+  formulario.append('pin', datos.pin);
+  formulario.append('password', datos.contrasena);
+  formulario.append('password_confirmation', datos.confirmacion);
+  if (Platform.OS === 'web') {
+    formulario.append('photo', await (await fetch(datos.foto.uri)).blob(), datos.foto.nombre);
+  } else {
+    formulario.append('photo', { uri: datos.foto.uri, name: datos.foto.nombre, type: datos.foto.tipo } as unknown as Blob);
+  }
+  await pedir('/activation', { metodo: 'POST', cuerpo: formulario });
 }
 
 // Recupera la sesión guardada en el teléfono (null si ya no sirve).

@@ -150,7 +150,7 @@ export default function PantallaNuevoReporte() {
           style={[estilos.campo, estilos.area]}
           value={descripcion}
           onChangeText={setDescripcion}
-          placeholder="Describe el problema o tu idea"
+          placeholder={tipo === 'otro' ? 'Cuéntanos qué pasa' : 'Describe el problema o tu idea'}
           placeholderTextColor="#9CA3AF"
           multiline
         />

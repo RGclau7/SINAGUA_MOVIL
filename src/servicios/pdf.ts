@@ -1,5 +1,6 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 import { dinero, fechaLarga, fechaNumerica } from '../formato';
 import type { Cuenta, Familia, Recibo } from '../tipos';
 
@@ -18,12 +19,23 @@ const estiloBase = `
 
 const escapar = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
+// Crea el PDF y abre el menú para guardarlo o compartirlo. Si eso falla en el teléfono, abre la
+// pantalla de impresión, que también deja «Guardar como PDF».
 async function compartirPdf(html: string, titulo: string) {
-  const { uri } = await Print.printToFileAsync({ html });
-  if (await Sharing.isAvailableAsync()) {
+  if (Platform.OS === 'web') {
+    await Print.printAsync({ html });
+    return;
+  }
+  try {
+    const { uri } = await Print.printToFileAsync({ html, base64: false });
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Compartir no está disponible');
     await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: titulo });
-  } else {
-    await Print.printAsync({ uri });
+  } catch (primero) {
+    try {
+      await Print.printAsync({ html });
+    } catch {
+      throw primero;
+    }
   }
 }
 

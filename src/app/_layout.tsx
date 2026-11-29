@@ -36,6 +36,7 @@ export default function Layout() {
         <Stack.Screen name="recibos" options={{ title: 'Recibos' }} />
         <Stack.Screen name="nuevo-reporte" options={{ title: 'Nuevo reporte', presentation: 'modal' }} />
         <Stack.Screen name="pedir-pin" options={{ title: '' }} />
+        <Stack.Screen name="activar" options={{ title: 'Activar mi cuenta' }} />
         <Stack.Screen name="aviso" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="personal/index" options={{ headerShown: false }} />
         <Stack.Screen name="reporte/[id]" options={{ title: 'Reporte' }} />

@@ -7,6 +7,7 @@ export const TIPOS_REPORTE: { valor: TipoReporte; texto: string; icono: keyof ty
   { valor: 'presion', texto: 'Falta de presión', icono: 'speedometer-outline' },
   { valor: 'atencion', texto: 'Mala atención', icono: 'sad-outline' },
   { valor: 'sugerencia', texto: 'Sugerencia', icono: 'bulb-outline' },
+  { valor: 'otro', texto: 'Otra cosa', icono: 'ellipsis-horizontal-circle-outline' },
 ];
 
 export const textoTipo = (t: TipoReporte) => TIPOS_REPORTE.find((x) => x.valor === t)?.texto ?? t;

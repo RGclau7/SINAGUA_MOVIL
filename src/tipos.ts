@@ -54,7 +54,7 @@ export type Finanzas = {
   gastos: Gasto[];
 };
 
-export type TipoReporte = 'fuga' | 'presion' | 'atencion' | 'sugerencia';
+export type TipoReporte = 'fuga' | 'presion' | 'atencion' | 'sugerencia' | 'otro';
 
 export type EstadoReporte = 'recibido' | 'en_revision' | 'resuelto';
 
