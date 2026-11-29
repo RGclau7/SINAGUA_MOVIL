@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Boton } from '../componentes/Boton';
+import { letraCorreo } from '../formato';
 import { pedirPinPersonal } from '../servicios/api';
 import { colores, espacio, radio } from '../tema';
 
@@ -51,9 +52,11 @@ export default function PantallaPedirPin() {
           Escribe el correo que diste al registrarte. Te mandaremos un PIN nuevo y el anterior dejará de servir.
         </Text>
         <TextInput
-          style={estilos.campo}
+          style={[estilos.campo, { fontSize: letraCorreo(correo) }]}
           value={correo}
-          onChangeText={setCorreo}
+          onChangeText={(t) => setCorreo(t.replace(/\s/g, ''))}
+          numberOfLines={1}
+          multiline={false}
           placeholder="tucorreo@ejemplo.com"
           placeholderTextColor="#9CA3AF"
           keyboardType="email-address"
@@ -94,6 +97,7 @@ const estilos = StyleSheet.create({
     minHeight: 52,
     fontSize: 16,
     color: colores.texto,
+    overflow: 'hidden',
   },
   error: { color: colores.rojo, fontSize: 14, marginTop: espacio.sm },
 });

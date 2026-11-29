@@ -17,6 +17,7 @@ import {
 import type { TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG } from '../config';
+import { letraCorreo } from '../formato';
 import { correoValido, entrar, segundosDeBloqueo, urlAviso } from '../servicios/api';
 import { useSesion } from '../sesion';
 import { colores, espacio, radio } from '../tema';
@@ -134,8 +135,10 @@ export default function PantallaEntrar() {
 
         <TextInput
           ref={campoCorreo}
-          style={estilos.correo}
+          style={[estilos.correo, { fontSize: letraCorreo(correo) }, correo.length > 30 && estilos.correoLargo]}
           value={correo}
+          numberOfLines={1}
+          multiline={false}
           onChangeText={cambiarCorreo}
           placeholder="tucorreo@ejemplo.com"
           placeholderTextColor="#9CA3AF"
@@ -239,7 +242,10 @@ const estilos = StyleSheet.create({
     fontSize: 16,
     color: colores.texto,
     textAlign: 'center',
+    overflow: 'hidden',
   },
+  // Con un correo muy largo, alineado a la izquierda se desplaza dentro del recuadro en vez de salirse.
+  correoLargo: { textAlign: 'left' },
   cajas: { flexDirection: 'row', gap: 10, marginTop: espacio.md },
   cajasBloqueadas: { opacity: 0.4 },
   caja: {

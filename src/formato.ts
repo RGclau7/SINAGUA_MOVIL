@@ -57,3 +57,11 @@ export function resumenConceptos(conceptos: { concepto: string }[]): string {
   if (conceptos.length === 0) return 'Pago';
   return conceptos.length === 1 ? conceptos[0].concepto : `${conceptos[0].concepto} y ${conceptos.length - 1} más`;
 }
+
+// Tamaño de letra del campo de correo: baja con correos largos para que se lean completos dentro del recuadro.
+export function letraCorreo(correo: string): number {
+  const n = correo.length;
+  if (n <= 24) return 16;
+  if (n <= 30) return 14;
+  return 13;
+}
