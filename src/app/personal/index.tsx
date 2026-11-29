@@ -36,9 +36,12 @@ export default function PantallaBandeja() {
     }
   }, [token, setReportes, filtro]);
 
+  // Mientras la bandeja está a la vista se revisa cada 20 s, para que los reportes nuevos aparezcan solos.
   useFocusEffect(
     useCallback(() => {
       cargar();
+      const reloj = setInterval(cargar, 20_000);
+      return () => clearInterval(reloj);
     }, [cargar]),
   );
 

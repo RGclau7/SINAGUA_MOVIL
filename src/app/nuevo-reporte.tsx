@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Boton } from '../componentes/Boton';
 import { TIPOS_REPORTE } from '../reportes';
-import { enviarReporte } from '../servicios/api';
+import { enviarReporte, ErrorApi } from '../servicios/api';
 import { useFamilia } from '../sesion';
 import { colores, espacio, radio } from '../tema';
 import type { TipoReporte } from '../tipos';
@@ -29,7 +29,7 @@ type Foto = { uri: string; tipo?: string | null; nombre?: string | null };
 // Fotos en JPEG (el iPhone guarda HEIC; "Compatible" lo convierte) y no tan pesadas.
 const OPCIONES_FOTO: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
-  quality: 0.6,
+  quality: 0.4,
   exif: false,
   preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
 };
@@ -107,23 +107,36 @@ export default function PantallaNuevoReporte() {
 
   const listo = tipo !== null && descripcion.trim().length >= 5 && ubicacion.descripcion.trim() !== '';
 
-  async function enviar() {
+  async function enviar(conFoto = true) {
     if (!tipo) return;
     setEnviando(true);
     try {
-      const nuevo = await enviarReporte(sesion.token, {
+      const { reporte: nuevo, fotoGuardada } = await enviarReporte(sesion.token, {
         tipo,
         descripcion: descripcion.trim(),
         ubicacion: ubicacion.descripcion.trim(),
         latitud: ubicacion.latitud,
         longitud: ubicacion.longitud,
-        foto,
+        foto: conFoto ? foto : undefined,
       });
       ponerReporte(nuevo);
+      if (!fotoGuardada) {
+        Alert.alert('Reporte enviado sin foto', 'El comité ya recibió tu reporte, pero la foto no se pudo guardar. Puedes describirla en la conversación.');
+      }
       // Se abre la conversación del reporte para seguirlo con el comité.
       router.replace(`/reporte/${nuevo.id}`);
     } catch (e) {
-      Alert.alert('No se pudo enviar', e instanceof Error ? e.message : 'Inténtalo de nuevo.');
+      const mensaje = e instanceof Error ? e.message : 'Inténtalo de nuevo.';
+      const sinRespuesta = e instanceof ErrorApi && e.status === 0;
+      if (conFoto && foto && sinRespuesta) {
+        // Con datos lentos la foto a veces no alcanza a subir: se ofrece mandarlo sin ella.
+        Alert.alert('No se pudo enviar con la foto', `${mensaje}\n\n¿Lo mandamos sin la foto?`, [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Enviar sin foto', onPress: () => enviar(false) },
+        ]);
+      } else {
+        Alert.alert('No se pudo enviar', mensaje);
+      }
     } finally {
       setEnviando(false);
     }
@@ -189,7 +202,7 @@ export default function PantallaNuevoReporte() {
         )}
 
         <View style={{ marginTop: espacio.xl }}>
-          <Boton texto="Enviar" onPress={enviar} cargando={enviando} desactivado={!listo} />
+          <Boton texto="Enviar" onPress={() => enviar()} cargando={enviando} desactivado={!listo} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

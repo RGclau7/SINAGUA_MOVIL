@@ -347,7 +347,8 @@ export type NuevoReporte = {
 };
 
 // Envía una queja, falla o sugerencia; al comité le llega un aviso.
-export async function enviarReporte(token: string, datos: NuevoReporte): Promise<Reporte> {
+// fotoGuardada false: el reporte sí llegó al comité, pero la foto no se pudo guardar en el servidor.
+export async function enviarReporte(token: string, datos: NuevoReporte): Promise<{ reporte: Reporte; fotoGuardada: boolean }> {
   const formulario = new FormData();
   formulario.append('tipo', datos.tipo);
   formulario.append('descripcion', datos.descripcion);
@@ -366,7 +367,8 @@ export async function enviarReporte(token: string, datos: NuevoReporte): Promise
       formulario.append('foto', { uri: datos.foto.uri, name: nombre, type: tipo } as unknown as Blob);
     }
   }
-  return aReporte(await pedir<ReporteS>('/app/reportes', { metodo: 'POST', token, cuerpo: formulario }));
+  const r = await pedir<ReporteS & { foto_guardada?: boolean }>('/app/reportes', { metodo: 'POST', token, cuerpo: formulario });
+  return { reporte: aReporte(r), fotoGuardada: r.foto_guardada !== false };
 }
 
 // ---------- Cobrador y administrador ----------
