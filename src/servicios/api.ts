@@ -1,3 +1,4 @@
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { CONFIG } from '../config';
 import { fechaDeISO } from '../formato';
@@ -68,19 +69,65 @@ async function pedir<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
   }
 
   const json = await respuesta.json().catch(() => null);
-  if (!respuesta.ok) {
+  return leerRespuesta<T>(respuesta.status, json, opciones.completo);
+}
+
+// Convierte la respuesta del servidor en datos o en un ErrorApi con un mensaje para la persona.
+function leerRespuesta<T>(status: number, json: any, completo?: boolean): T {
+  if (status < 200 || status >= 300) {
     const error = json?.error;
-    let mensaje: string = error?.message ?? 'Algo salió mal. Inténtalo de nuevo.';
-    if (respuesta.status === 429) mensaje = 'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
+    let mensaje: string = error?.message ?? `Algo salió mal en el servidor (${status}). Inténtalo de nuevo.`;
+    if (status === 429) mensaje = 'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
+    if (status === 413) mensaje = 'La foto pesa demasiado. Elige otra o tómala de nuevo.';
     // Error de validación: se muestra el primer motivo.
     const detalles = error?.details;
-    if (respuesta.status === 422 && detalles && typeof detalles === 'object') {
+    if (status === 422 && detalles && typeof detalles === 'object') {
       const primero = Object.values(detalles)[0];
       if (Array.isArray(primero) && typeof primero[0] === 'string') mensaje = primero[0];
     }
-    throw new ErrorApi(mensaje, respuesta.status, error?.code, detalles && typeof detalles === 'object' ? detalles : undefined);
+    throw new ErrorApi(mensaje, status, error?.code, detalles && typeof detalles === 'object' ? detalles : undefined);
   }
-  return (opciones.completo ? json : json?.data) as T;
+  return (completo ? json : json?.data) as T;
+}
+
+type Archivo = { uri: string; nombre: string; tipo: string };
+
+/**
+ * POST multipart con un archivo (foto). En el teléfono lo sube el sistema (expo-file-system):
+ * el FormData con {uri} de React Native fallaba en Android y la foto ni llegaba al servidor.
+ */
+async function subirArchivo<T>(ruta: string, campo: string, archivo: Archivo, parametros: Record<string, string>, token?: string): Promise<T> {
+  if (Platform.OS === 'web') {
+    const formulario = new FormData();
+    Object.entries(parametros).forEach(([k, v]) => formulario.append(k, v));
+    formulario.append(campo, await (await fetch(archivo.uri)).blob(), archivo.nombre);
+    return pedir<T>(ruta, { metodo: 'POST', token, cuerpo: formulario });
+  }
+  let r: FileSystem.FileSystemUploadResult;
+  try {
+    r = await FileSystem.uploadAsync(`${CONFIG.API_URL}${ruta}`, archivo.uri, {
+      httpMethod: 'POST',
+      uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+      fieldName: campo,
+      mimeType: archivo.tipo,
+      parameters: parametros,
+      headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+  } catch (e) {
+    throw new ErrorApi(
+      'No se pudo subir la foto: no hay conexión con el servidor. Puede que sí se haya guardado: revisa antes de mandarlo otra vez.',
+      0,
+      'sin_conexion',
+      { detalle: e instanceof Error ? e.message : String(e) },
+    );
+  }
+  let json: any = null;
+  try {
+    json = JSON.parse(r.body);
+  } catch {
+    json = null;
+  }
+  return leerRespuesta<T>(r.status, json);
 }
 
 const pesos = (centavos: number | null | undefined) => (centavos ?? 0) / 100;
@@ -245,17 +292,17 @@ export type DatosActivacion = {
 // Primer acceso del cobrador o administrador: con el PIN del correo «activa tu cuenta» pone su
 // contraseña y su foto. Al terminar, el servidor le manda por correo su PIN de la app.
 export async function activarCuenta(datos: DatosActivacion): Promise<void> {
-  const formulario = new FormData();
-  formulario.append('email', datos.correo.trim().toLowerCase());
-  formulario.append('pin', datos.pin);
-  formulario.append('password', datos.contrasena);
-  formulario.append('password_confirmation', datos.confirmacion);
-  if (Platform.OS === 'web') {
-    formulario.append('photo', await (await fetch(datos.foto.uri)).blob(), datos.foto.nombre);
-  } else {
-    formulario.append('photo', { uri: datos.foto.uri, name: datos.foto.nombre, type: datos.foto.tipo } as unknown as Blob);
-  }
-  await pedir('/activation', { metodo: 'POST', cuerpo: formulario });
+  await subirArchivo(
+    '/activation',
+    'photo',
+    datos.foto,
+    {
+      email: datos.correo.trim().toLowerCase(),
+      pin: datos.pin,
+      password: datos.contrasena,
+      password_confirmation: datos.confirmacion,
+    },
+  );
 }
 
 // Recupera la sesión guardada en el teléfono (null si ya no sirve).
@@ -349,25 +396,23 @@ export type NuevoReporte = {
 // Envía una queja, falla o sugerencia; al comité le llega un aviso.
 // fotoGuardada false: el reporte sí llegó al comité, pero la foto no se pudo guardar en el servidor.
 export async function enviarReporte(token: string, datos: NuevoReporte): Promise<{ reporte: Reporte; fotoGuardada: boolean }> {
-  const formulario = new FormData();
-  formulario.append('tipo', datos.tipo);
-  formulario.append('descripcion', datos.descripcion);
-  formulario.append('ubicacion', datos.ubicacion);
+  const campos: Record<string, string> = {
+    tipo: datos.tipo,
+    descripcion: datos.descripcion,
+    ubicacion: datos.ubicacion,
+  };
   if (datos.latitud != null && datos.longitud != null) {
-    formulario.append('latitud', String(datos.latitud));
-    formulario.append('longitud', String(datos.longitud));
+    campos.latitud = String(datos.latitud);
+    campos.longitud = String(datos.longitud);
   }
+  let r: ReporteS & { foto_guardada?: boolean };
   if (datos.foto) {
     const tipo = datos.foto.tipo ?? 'image/jpeg';
     const nombre = datos.foto.nombre ?? `foto.${tipo.split('/')[1] ?? 'jpg'}`;
-    if (Platform.OS === 'web') {
-      formulario.append('foto', await (await fetch(datos.foto.uri)).blob(), nombre);
-    } else {
-      // En el teléfono, React Native sube el archivo a partir de su uri.
-      formulario.append('foto', { uri: datos.foto.uri, name: nombre, type: tipo } as unknown as Blob);
-    }
+    r = await subirArchivo('/app/reportes', 'foto', { uri: datos.foto.uri, nombre, tipo }, campos, token);
+  } else {
+    r = await pedir('/app/reportes', { metodo: 'POST', token, cuerpo: campos });
   }
-  const r = await pedir<ReporteS & { foto_guardada?: boolean }>('/app/reportes', { metodo: 'POST', token, cuerpo: formulario });
   return { reporte: aReporte(r), fotoGuardada: r.foto_guardada !== false };
 }
 

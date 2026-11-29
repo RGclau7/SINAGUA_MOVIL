@@ -26,9 +26,13 @@ export default function PantallaReportes() {
     }
   }, [token, setReportes]);
 
+  // Mientras la lista está a la vista se revisa cada 15 s: así aparecen las respuestas nuevas del
+  // comité sin tener que entrar al chat ni recargar.
   useFocusEffect(
     useCallback(() => {
       cargar();
+      const reloj = setInterval(cargar, 15_000);
+      return () => clearInterval(reloj);
     }, [cargar]),
   );
 
