@@ -1,13 +1,25 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fechaHora } from '../formato';
-import { ESTADOS_REPORTE, iconoTipo, textoTipo } from '../reportes';
+import { ESTADOS_REPORTE, iconoTipo, textoEstado, textoTipo } from '../reportes';
 import { colores, espacio, radio } from '../tema';
 import type { Reporte } from '../tipos';
 import { Insignia } from './Insignia';
 
 // Un reporte en la lista, como una conversación: tipo, último mensaje y estado.
-export function FilaReporte({ reporte, titulo, onPress, ultimo }: { reporte: Reporte; titulo?: string; onPress: () => void; ultimo?: boolean }) {
+export function FilaReporte({
+  reporte,
+  titulo,
+  onPress,
+  ultimo,
+  paraPersonal = false,
+}: {
+  reporte: Reporte;
+  titulo?: string;
+  onPress: () => void;
+  ultimo?: boolean;
+  paraPersonal?: boolean;
+}) {
   const e = ESTADOS_REPORTE[reporte.estado];
   const vista = reporte.ultimoMensaje?.texto ?? reporte.descripcion;
   const cuando = reporte.ultimoMensaje?.fecha ?? reporte.fecha;
@@ -28,7 +40,7 @@ export function FilaReporte({ reporte, titulo, onPress, ultimo }: { reporte: Rep
           {vista}
         </Text>
         <View style={{ marginTop: 6 }}>
-          <Insignia texto={e.texto} color={e.color} fondo={e.fondo} />
+          <Insignia texto={textoEstado(reporte, paraPersonal)} color={e.color} fondo={e.fondo} />
         </View>
       </View>
     </Pressable>

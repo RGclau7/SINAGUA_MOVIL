@@ -15,6 +15,13 @@ export const iconoTipo = (t: TipoReporte) => TIPOS_REPORTE.find((x) => x.valor =
 
 export const ESTADOS_REPORTE: Record<EstadoReporte, { texto: string; color: string; fondo: string }> = {
   recibido: { texto: 'Recibido', color: colores.primario, fondo: colores.primarioSuave },
-  en_revision: { texto: 'En revisión', color: colores.amarillo, fondo: colores.amarilloSuave },
+  en_revision: { texto: 'En proceso', color: colores.amarillo, fondo: colores.amarilloSuave },
   resuelto: { texto: 'Resuelto', color: colores.verde, fondo: colores.verdeSuave },
 };
+
+// Estado con quién lo atiende: «En proceso · José», «Resuelto · Ana», o «Nadie lo atiende aún» para el personal.
+export function textoEstado(r: { estado: EstadoReporte; respondidoPor: string | null }, paraPersonal = false): string {
+  const base = ESTADOS_REPORTE[r.estado].texto;
+  if (r.estado === 'recibido') return paraPersonal ? 'Nadie lo atiende aún' : base;
+  return r.respondidoPor ? `${base} · ${r.respondidoPor}` : base;
+}

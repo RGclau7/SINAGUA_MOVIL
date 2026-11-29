@@ -18,7 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Insignia } from '../../componentes/Insignia';
 import { fechaHora } from '../../formato';
-import { ESTADOS_REPORTE, textoTipo } from '../../reportes';
+import { ESTADOS_REPORTE, textoEstado, textoTipo } from '../../reportes';
 import { enviarMensaje, ErrorApi, obtenerMensajes, responderReporte, urlFoto } from '../../servicios/api';
 import { escucharReporte } from '../../servicios/tiempoReal';
 import { useSesion } from '../../sesion';
@@ -115,7 +115,8 @@ export default function PantallaConversacion() {
       setTexto('');
       cambiarReporte(reporte.id, {
         ultimoMensaje: { autor: m.autor, texto: m.texto, fecha: m.fecha },
-        ...(esPersonal && reporte.estado === 'recibido' ? { estado: 'en_revision' as const } : {}),
+        // Al contestar, queda «En proceso» a nombre de quien contestó (el servidor hace lo mismo).
+        ...(esPersonal && reporte.estado === 'recibido' ? { estado: 'en_revision' as const, respondidoPor: sesion.usuario.nombre } : {}),
       });
     } catch (err) {
       if (err instanceof ErrorApi && err.status === 401) return sesionVencida();
@@ -175,6 +176,23 @@ export default function PantallaConversacion() {
         </View>
       ) : null}
       {esPersonal ? (
+        <Text style={estilos.quien}>
+          {reporte.estado === 'recibido'
+            ? 'Nadie lo atiende aún.'
+            : reporte.estado === 'resuelto'
+              ? `Lo resolvió ${reporte.respondidoPor ?? 'el comité'}.`
+              : reporte.respondidoPor === sesion.usuario.nombre
+                ? 'Tú lo estás atendiendo.'
+                : `Lo está atendiendo ${reporte.respondidoPor ?? 'alguien del comité'}.`}
+        </Text>
+      ) : null}
+      {esPersonal && reporte.estado === 'recibido' ? (
+        <Pressable onPress={() => cambiarEstado('en_revision')} style={estilos.tomar} accessibilityRole="button">
+          <Ionicons name="hand-left-outline" size={18} color={colores.blanco} />
+          <Text style={estilos.tomarTexto}>Me hago cargo</Text>
+        </Pressable>
+      ) : null}
+      {esPersonal ? (
         <View style={estilos.estados}>
           {ESTADOS.map((es) => {
             const activo = reporte.estado === es;
@@ -192,7 +210,7 @@ export default function PantallaConversacion() {
         </View>
       ) : (
         <View style={{ marginTop: espacio.sm }}>
-          <Insignia texto={e.texto} color={e.color} fondo={e.fondo} />
+          <Insignia texto={textoEstado(reporte)} color={e.color} fondo={e.fondo} />
         </View>
       )}
     </View>
@@ -281,6 +299,18 @@ const estilos = StyleSheet.create({
   lugarTexto: { fontSize: 14, color: colores.textoSuave, flexShrink: 1 },
   foto: { width: '100%', height: 180, borderRadius: radio.md, backgroundColor: colores.superficie },
   estados: { flexDirection: 'row', gap: espacio.sm, marginTop: espacio.md },
+  quien: { fontSize: 13, color: colores.textoSuave, marginTop: espacio.md },
+  tomar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espacio.sm,
+    marginTop: espacio.sm,
+    backgroundColor: colores.primario,
+    borderRadius: radio.md,
+    paddingVertical: espacio.sm + 2,
+  },
+  tomarTexto: { color: colores.blanco, fontSize: 15, fontWeight: '600' },
   estado: {
     flex: 1,
     alignItems: 'center',
