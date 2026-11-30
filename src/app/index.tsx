@@ -18,7 +18,7 @@ import type { TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CONFIG } from '../config';
 import { letraCorreo } from '../formato';
-import { correoValido, cuentaSinActivar, entrar, segundosDeBloqueo, urlAviso } from '../servicios/api';
+import { correoValido, cuentaSinActivar, entrar, segundosDeBloqueo, urlAviso, urlEliminarCuenta } from '../servicios/api';
 import { useSesion } from '../sesion';
 import { colores, espacio, radio } from '../tema';
 
@@ -235,6 +235,9 @@ export default function PantallaEntrar() {
       </Pressable>
       <Pressable onPress={() => Linking.openURL(urlAviso())} hitSlop={10} style={estilos.aviso} accessibilityRole="link">
         <Text style={estilos.avisoTexto}>Aviso de privacidad</Text>
+      </Pressable>
+      <Pressable onPress={() => Linking.openURL(urlEliminarCuenta())} hitSlop={10} style={estilos.aviso} accessibilityRole="link">
+        <Text style={estilos.avisoTexto}>Eliminar mi cuenta</Text>
       </Pressable>
     </SafeAreaView>
   );

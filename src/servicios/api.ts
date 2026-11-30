@@ -331,6 +331,11 @@ export function urlAviso(comunidadId?: string): string {
     : `${RAIZ_SERVIDOR}/privacidad`;
 }
 
+// Página pública que explica cómo pedir el borrado de la cuenta (Google Play la exige).
+export function urlEliminarCuenta(): string {
+  return `${RAIZ_SERVIDOR}/eliminar-cuenta`;
+}
+
 export async function aceptarAviso(token: string): Promise<void> {
   await pedir('/app/legal/aceptar', { metodo: 'POST', token, cuerpo: { aviso_privacidad: true } });
 }
