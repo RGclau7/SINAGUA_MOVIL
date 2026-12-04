@@ -1,23 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { textoTipo } from '../reportes';
 import { obtenerBandeja, obtenerMisReportes } from '../servicios/api';
+import { escucharAvisos } from '../servicios/tiempoReal';
 import { useSesion } from '../sesion';
 import { colores, espacio, radio } from '../tema';
 import type { Reporte } from '../tipos';
 
-const CADA_MS = 15_000;
-const VISIBLE_MS = 6_000;
+// Respaldo por si el aviso en vivo no llega (sin WebSocket o se cortó la conexión).
+const CADA_MS = 20_000;
+const VISIBLE_MS = 8_000;
 
 type Aviso = { id: string; titulo: string; texto: string };
 
 /**
- * Mientras la app está abierta, revisa cada 15 s si llegaron mensajes nuevos en cualquier reporte.
- * Si llegó alguno y la persona no está dentro de ese chat, muestra un aviso arriba que abre el
- * reporte al tocarlo. (Con la app cerrada no avisa: eso necesita notificaciones push.)
+ * Con la app abierta, en cualquier pantalla: cuando llega un mensaje (o, al personal, un reporte
+ * nuevo) y la persona no está dentro de ese chat, muestra un aviso arriba que abre el reporte.
+ * Llega al instante por el canal en vivo de la familia o del personal; además revisa cada 20 s
+ * por si la conexión en vivo se cortó. Con la app cerrada avisan las notificaciones del teléfono.
  */
 export function VigiaMensajes() {
   const { sesion, setReportes } = useSesion();
@@ -30,13 +33,28 @@ export function VigiaMensajes() {
 
   const token = sesion && !sesion.avisoPendiente ? sesion.token : null;
   const esPersonal = sesion?.tipo === 'personal';
+  const revisarYa = useRef<(() => void) | null>(null);
+
+  // Aviso en vivo: llega en cuanto alguien escribe.
+  useEffect(() => {
+    if (!token || !sesion) return;
+    return escucharAvisos(sesion, (a) => {
+      revisarYa.current?.();
+      if (rutaActual.current === `/reporte/${a.reporteId}`) return;
+      const tipo = textoTipo(a.tipo as Reporte['tipo']);
+      const titulo = esPersonal ? `${a.familia ?? 'Familia'} · ${tipo}` : `${tipo} · ${a.nombre ?? 'Comité del agua'}`;
+      setAviso({ id: a.reporteId, titulo, texto: a.clase === 'reporte' ? 'Reporte nuevo: ' + a.texto : a.texto });
+      Vibration.vibrate(200);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, esPersonal]);
 
   useEffect(() => {
     antes.current = null;
     if (!token) return;
     let vivo = true;
 
-    async function revisar() {
+    async function revisar(silencioso = false) {
       let lista: Reporte[];
       try {
         lista = esPersonal ? (await obtenerBandeja(token!, 'pendientes')).reportes : await obtenerMisReportes(token!);
@@ -49,7 +67,7 @@ export function VigiaMensajes() {
 
       const previo = antes.current;
       antes.current = new Map(lista.map((r) => [r.id, r.noLeidos]));
-      if (!previo) return; // Primera vuelta: solo se toma la foto de cómo estaba.
+      if (!previo || silencioso) return; // Primera vuelta (o tras un aviso en vivo): solo se toma la foto.
 
       const nuevo = lista.find((r) => r.noLeidos > (previo.get(r.id) ?? 0) && rutaActual.current !== `/reporte/${r.id}`);
       if (!nuevo) return;
@@ -60,9 +78,11 @@ export function VigiaMensajes() {
     }
 
     revisar();
-    const reloj = setInterval(revisar, CADA_MS);
+    revisarYa.current = () => revisar(true);
+    const reloj = setInterval(() => revisar(), CADA_MS);
     return () => {
       vivo = false;
+      revisarYa.current = null;
       clearInterval(reloj);
     };
   }, [token, esPersonal, setReportes]);

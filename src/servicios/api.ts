@@ -340,6 +340,11 @@ export async function aceptarAviso(token: string): Promise<void> {
   await pedir('/app/legal/aceptar', { metodo: 'POST', token, cuerpo: { aviso_privacidad: true } });
 }
 
+// Este teléfono quiere notificaciones: el servidor guarda su token de Expo Push con la sesión.
+export async function registrarTelefono(token: string, pushToken: string): Promise<void> {
+  await pedir('/app/push-token', { metodo: 'POST', token, cuerpo: { token: pushToken } });
+}
+
 export async function salir(token: string): Promise<void> {
   await pedir('/app/salir', { metodo: 'POST', token }).catch(() => undefined);
 }

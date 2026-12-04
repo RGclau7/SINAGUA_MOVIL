@@ -89,6 +89,14 @@ export default function PantallaBandeja() {
                 </Text>
               </View>
               <Pressable
+                onPress={() => router.push('/perfil')}
+                hitSlop={12}
+                accessibilityLabel="Mi perfil"
+                style={{ marginRight: espacio.md }}
+              >
+                <Ionicons name="person-circle-outline" size={25} color={colores.textoSuave} />
+              </Pressable>
+              <Pressable
                 onPress={() => Linking.openURL(urlAviso(ctx.sesion.comunidadId))}
                 hitSlop={12}
                 accessibilityLabel="Aviso de privacidad"

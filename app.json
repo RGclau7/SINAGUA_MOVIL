@@ -45,7 +45,15 @@
           "locationWhenInUsePermission": "SINAGUA usa tu ubicación para indicar dónde está el problema que reportas."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#0B6FA4",
+          "defaultChannel": "mensajes"
+        }
+      ]
     ],
     "scheme": "sinagua",
     "backgroundColor": "#FFFFFF"

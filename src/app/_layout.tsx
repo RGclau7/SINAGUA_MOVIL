@@ -1,6 +1,8 @@
 import { Stack, router, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import { Notificaciones } from '../componentes/Notificaciones';
 import { VigiaMensajes } from '../componentes/VigiaMensajes';
 import { ProveedorSesion, useSesion } from '../sesion';
 import { colores } from '../tema';
@@ -36,6 +38,7 @@ export default function Layout() {
         <Stack.Screen name="ficha" options={{ title: 'Ficha de pago' }} />
         <Stack.Screen name="recibos" options={{ title: 'Recibos' }} />
         <Stack.Screen name="recibo" options={{ title: 'Recibo' }} />
+        <Stack.Screen name="perfil" options={{ title: 'Mi perfil' }} />
         <Stack.Screen name="nuevo-reporte" options={{ title: 'Nuevo reporte', presentation: 'modal' }} />
         <Stack.Screen name="pedir-pin" options={{ title: '' }} />
         <Stack.Screen name="activar" options={{ title: 'Activar mi cuenta' }} />
@@ -44,6 +47,8 @@ export default function Layout() {
         <Stack.Screen name="reporte/[id]" options={{ title: 'Reporte' }} />
       </Stack>
       <VigiaMensajes />
+      {/* Las notificaciones del teléfono no existen en la versión web. */}
+      {Platform.OS !== 'web' ? <Notificaciones /> : null}
     </ProveedorSesion>
   );
 }

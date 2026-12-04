@@ -19,11 +19,54 @@ function urlSocket(sesion: Sesion): string {
   return `${base}${sesion.tiempoReal.path}/app/${sesion.tiempoReal.key}?protocol=7&client=js&version=8.4.0&flash=false`;
 }
 
+// Aviso del servidor para quien no tiene abierto ese chat (mensaje o reporte nuevo).
+export type AvisoEnVivo = {
+  clase: 'mensaje' | 'reporte';
+  reporteId: string;
+  tipo: string;
+  familia: string | null;
+  nombre: string | null;
+  texto: string;
+};
+
 // Escucha un reporte; devuelve la función para dejar de escuchar.
 export function escucharReporte(sesion: Sesion, reporteId: string, avisos: Avisos): () => void {
-  if (!sesion.tiempoReal.activo) return () => undefined;
+  return escucharCanal(sesion, `private-reporte.${reporteId}`, (evento, datos) => {
+    if (evento === 'mensaje') avisos.mensaje(aMensaje(datos));
+    else if (evento === 'estado') avisos.estado?.({ estado: datos.estado, respondidoPor: datos.respondido_por ?? null });
+  }, avisos);
+}
 
-  const canal = `private-reporte.${reporteId}`;
+// Avisos de la familia (mensajes del comité) o del personal de la comunidad (reportes y mensajes
+// de las familias), estén en la pantalla que estén.
+export function escucharAvisos(
+  sesion: Sesion,
+  alLlegar: (a: AvisoEnVivo) => void,
+  extras: Pick<Avisos, 'conexion' | 'sesionVencida'> = {},
+): () => void {
+  const canal = sesion.tipo === 'familia' ? `private-familia.${sesion.familia.id}` : `private-personal.${sesion.comunidadId}`;
+  return escucharCanal(sesion, canal, (evento, d) => {
+    if (evento !== 'aviso' || !d?.reporte_id) return;
+    alLlegar({
+      clase: d.clase === 'reporte' ? 'reporte' : 'mensaje',
+      reporteId: String(d.reporte_id),
+      tipo: String(d.tipo ?? ''),
+      familia: d.familia ?? null,
+      nombre: d.nombre ?? null,
+      texto: String(d.texto ?? ''),
+    });
+  }, extras);
+}
+
+function escucharCanal(
+  sesion: Sesion,
+  canal: string,
+  alEvento: (evento: string, datos: any) => void,
+  extras: Pick<Avisos, 'conexion' | 'sesionVencida'>,
+): () => void {
+  if (!sesion.tiempoReal.activo) return () => undefined;
+  const avisos = extras;
+
   let socket: WebSocket | null = null;
   let cerrado = false;
   let intentos = 0;
@@ -66,10 +109,8 @@ export function escucharReporte(sesion: Sesion, reporteId: string, avisos: Aviso
         avisos.conexion?.(true);
       } else if (msg.event === 'pusher:ping') {
         socket?.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
-      } else if (msg.channel === canal && msg.event === 'mensaje') {
-        avisos.mensaje(aMensaje(datos));
-      } else if (msg.channel === canal && msg.event === 'estado') {
-        avisos.estado?.({ estado: datos.estado, respondidoPor: datos.respondido_por ?? null });
+      } else if (msg.channel === canal) {
+        alEvento(msg.event, datos);
       }
     };
 
