@@ -47,6 +47,7 @@
       ],
       "expo-secure-store"
     ],
-    "scheme": "sinagua"
+    "scheme": "sinagua",
+    "backgroundColor": "#FFFFFF"
   }
 }

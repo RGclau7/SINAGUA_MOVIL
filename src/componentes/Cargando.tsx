@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colores, espacio } from '../tema';
+import { AvisoTarda } from './AvisoTarda';
 import { Boton } from './Boton';
 
 // Pantalla de espera o de error con "Reintentar".
@@ -16,7 +17,10 @@ export function Cargando({ error, reintentar }: { error?: string | null; reinten
           ) : null}
         </>
       ) : (
-        <ActivityIndicator color={colores.primario} />
+        <>
+          <ActivityIndicator color={colores.primario} />
+          <AvisoTarda activo />
+        </>
       )}
     </View>
   );

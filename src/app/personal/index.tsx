@@ -129,7 +129,8 @@ export default function PantallaBandeja() {
         renderItem={({ item, index }) => (
           <FilaReporte
             reporte={item}
-            titulo={`${item.familia ?? 'Familia'} · ${textoTipo(item.tipo)}`}
+            titulo={item.familia ?? 'Familia'}
+            etiqueta={textoTipo(item.tipo)}
             ultimo={index === visibles.length - 1}
             paraPersonal
             onPress={() => router.push(`/reporte/${item.id}`)}

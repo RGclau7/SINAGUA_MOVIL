@@ -58,6 +58,19 @@ export function resumenConceptos(conceptos: { concepto: string }[]): string {
   return conceptos.length === 1 ? conceptos[0].concepto : `${conceptos[0].concepto} y ${conceptos.length - 1} más`;
 }
 
+// Fecha corta para listas: "9:30" si es de hoy, "Ayer" o "10 nov".
+export function fechaLista(iso: string, ahora: Date = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const dia = fechaDeISO(iso);
+  if (dia === fechaDeISO(ahora.toISOString())) return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const ayer = new Date(ahora);
+  ayer.setDate(ayer.getDate() - 1);
+  if (dia === fechaDeISO(ayer.toISOString())) return 'Ayer';
+  const { a, m, d: n } = partes(dia);
+  return `${n} ${MESES[m - 1].slice(0, 3)}${a !== ahora.getFullYear() ? ` ${a}` : ''}`;
+}
+
 // Tamaño de letra del campo de correo: baja con correos largos para que se lean completos dentro del recuadro.
 export function letraCorreo(correo: string): number {
   const n = correo.length;

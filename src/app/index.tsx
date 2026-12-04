@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import type { TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AvisoTarda } from '../componentes/AvisoTarda';
 import { CONFIG } from '../config';
 import { letraCorreo } from '../formato';
 import { correoValido, cuentaSinActivar, entrar, segundosDeBloqueo, urlAviso, urlEliminarCuenta } from '../servicios/api';
@@ -73,6 +74,7 @@ export default function PantallaEntrar() {
     return (
       <View style={estilos.centro}>
         <ActivityIndicator color={colores.primario} />
+        <AvisoTarda activo />
       </View>
     );
   }
@@ -201,6 +203,7 @@ export default function PantallaEntrar() {
 
         <View style={estilos.estado}>
           {cargando ? <ActivityIndicator color={colores.primario} /> : null}
+          <AvisoTarda activo={cargando} />
           {bloqueado ? (
             <View style={estilos.bloqueo}>
               <Ionicons name="lock-closed" size={20} color={colores.rojo} />

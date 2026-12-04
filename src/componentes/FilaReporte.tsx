@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { fechaHora } from '../formato';
+import { fechaLista } from '../formato';
 import { ESTADOS_REPORTE, iconoTipo, textoEstado, textoTipo } from '../reportes';
 import { colores, espacio, radio } from '../tema';
 import type { Reporte } from '../tipos';
@@ -10,12 +10,15 @@ import { Insignia } from './Insignia';
 export function FilaReporte({
   reporte,
   titulo,
+  etiqueta,
   onPress,
   ultimo,
   paraPersonal = false,
 }: {
   reporte: Reporte;
   titulo?: string;
+  // Texto corto junto al estado (en la bandeja del personal: el tipo de reporte).
+  etiqueta?: string;
   onPress: () => void;
   ultimo?: boolean;
   paraPersonal?: boolean;
@@ -34,7 +37,7 @@ export function FilaReporte({
           <Text style={[estilos.titulo, reporte.noLeidos > 0 && { fontWeight: '800' }]} numberOfLines={1}>
             {titulo ?? textoTipo(reporte.tipo)}
           </Text>
-          <Text style={estilos.hora}>{fechaHora(cuando)}</Text>
+          <Text style={estilos.hora}>{fechaLista(cuando)}</Text>
         </View>
         <View style={estilos.medio}>
           <Text style={[estilos.vista, reporte.noLeidos > 0 && { color: colores.texto, fontWeight: '600' }]} numberOfLines={1}>
@@ -46,7 +49,12 @@ export function FilaReporte({
             </View>
           ) : null}
         </View>
-        <View style={{ marginTop: 6 }}>
+        <View style={estilos.abajo}>
+          {etiqueta ? (
+            <Text style={estilos.etiqueta} numberOfLines={1}>
+              {etiqueta}
+            </Text>
+          ) : null}
           <Insignia texto={textoEstado(reporte, paraPersonal)} color={e.color} fondo={e.fondo} />
         </View>
       </View>
@@ -69,6 +77,8 @@ const estilos = StyleSheet.create({
   titulo: { flex: 1, fontSize: 16, fontWeight: '600', color: colores.texto },
   hora: { fontSize: 12, color: colores.textoSuave },
   medio: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, marginTop: 2 },
+  abajo: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: espacio.sm, marginTop: 6 },
+  etiqueta: { fontSize: 13, fontWeight: '600', color: colores.primario },
   vista: { flex: 1, fontSize: 14, color: colores.textoSuave },
   contador: {
     minWidth: 22,
